@@ -1,0 +1,10 @@
+{
+  "name": "Leonida Map",
+  "short_name": "Leonida Map",
+  "description": "Every GTA VI location on one fast, clean map.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111216",
+  "theme_color": "#111216",
+  "icons": [{ "src": "assets/mommy.png", "sizes": "any", "type": "image/png", "purpose": "any" }]
+}
