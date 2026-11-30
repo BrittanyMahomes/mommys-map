@@ -7,36 +7,33 @@ function loadImg(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src })
 }
 
-const lum = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16)
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255
-}
 
-/** Round badge in the section color with the category's icon on top. */
+/** Game-style pin: white rounded tile with a dark glyph and a small pointer underneath. */
 export async function makeBadge(color: string, icon: string | null): Promise<ImageData> {
-  const S = 30 * PR
-  const cv = document.createElement('canvas'); cv.width = cv.height = S
+  const W = 26 * PR, T = 24 * PR, P = 5 * PR, r = 6 * PR, x0 = PR, y0 = PR, w = W - 2 * PR
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = T + P + 2 * PR
   const g = cv.getContext('2d')!
-  const r = S / 2
-  g.beginPath(); g.arc(r, r + PR, r - 3 * PR, 0, 7); g.fillStyle = 'rgba(0,0,0,.45)'; g.fill() // shadow
-  g.beginPath(); g.arc(r, r, r - 3 * PR, 0, 7); g.fillStyle = color; g.fill()
-  g.lineWidth = 2 * PR; g.strokeStyle = '#fff'; g.stroke()
-  const dark = lum(color) > 0.62
+  const shape = (dy: number) => {
+    g.beginPath(); g.moveTo(x0 + r, y0 + dy); g.lineTo(x0 + w - r, y0 + dy); g.arcTo(x0 + w, y0 + dy, x0 + w, y0 + r + dy, r)
+    g.lineTo(x0 + w, y0 + T - r + dy); g.arcTo(x0 + w, y0 + T + dy, x0 + w - r, y0 + T + dy, r)
+    g.lineTo(W / 2 + P, y0 + T + dy); g.lineTo(W / 2, y0 + T + P + dy); g.lineTo(W / 2 - P, y0 + T + dy)
+    g.lineTo(x0 + r, y0 + T + dy); g.arcTo(x0, y0 + T + dy, x0, y0 + T - r + dy, r)
+    g.lineTo(x0, y0 + r + dy); g.arcTo(x0, y0 + dy, x0 + r, y0 + dy, r); g.closePath()
+  }
+  shape(PR); g.fillStyle = 'rgba(0,0,0,.5)'; g.fill()
+  shape(0); g.fillStyle = '#f5f5f7'; g.fill(); g.lineWidth = 1.6 * PR; g.strokeStyle = '#1b1d24'; g.stroke()
+  g.fillStyle = color; g.fillRect(x0 + 4 * PR, y0 + T - 3 * PR, w - 8 * PR, 1.6 * PR) // thin type color line
   if (icon) {
     try {
       const im = await loadImg(icon)
-      const q = S * 0.56
+      const q = Math.round(T * 0.66)
       const t = document.createElement('canvas'); t.width = t.height = q
       const tg = t.getContext('2d')!
-      tg.drawImage(im, 0, 0, q, q)
-      tg.globalCompositeOperation = 'source-in'; tg.fillStyle = dark ? '#14151a' : '#ffffff'; tg.fillRect(0, 0, q, q)
-      g.drawImage(t, r - q / 2, r - q / 2)
-    } catch { /* icon failed: plain badge */ }
-  } else {
-    g.beginPath(); g.arc(r, r, S * 0.12, 0, 7); g.fillStyle = dark ? '#14151a' : '#fff'; g.fill()
-  }
-  return g.getImageData(0, 0, S, S)
+      tg.drawImage(im, 0, 0, q, q); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#16171c'; tg.fillRect(0, 0, q, q)
+      g.drawImage(t, (W - q) / 2, y0 + (T - q) / 2 - PR)
+    } catch { /* plain pin */ }
+  } else { g.beginPath(); g.arc(W / 2, y0 + T / 2, T * 0.16, 0, 7); g.fillStyle = color; g.fill() }
+  return g.getImageData(0, 0, cv.width, cv.height)
 }
 
 /** Cluster bubble showing how many markers are grouped there. */
